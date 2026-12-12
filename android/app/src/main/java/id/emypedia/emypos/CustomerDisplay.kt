@@ -126,7 +126,7 @@ object DisplayLink {
             val p = rows.getJSONObject(i)
             val shown = (cats.isEmpty() && ids.isEmpty()) || p.getString("category") in cats || p.getLong("id") in ids
             if (!shown || items.length() >= 150) continue
-            val img = if (p.isNull("image_url")) "" else thumbnail(ctx, p.getString("image_url"))
+            val img = "" // layar pelanggan tanpa foto
             items.put(JSONObject().put("name", p.getString("name")).put("category", p.getString("category")).put("price", p.getLong("price")).put("img", img))
         }
         return JSONObject().put("t", "catalog").put("store", db.getSetting("store_name") ?: db.getSetting("qris_merchant") ?: "Emy Pos")
