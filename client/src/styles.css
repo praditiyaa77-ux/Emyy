@@ -63,3 +63,18 @@ input[type=checkbox]{width:24px!important;height:24px!important;min-height:0!imp
 label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px;margin:12px 0;font-size:13px;line-height:1.4}
 label>input[type=checkbox]{margin:0}
 input[type=checkbox]{width:22px!important;height:22px!important}
+/* Keranjang: kotak tunai harus satu kolom (aturan .cart-summary>div membuatnya melebar ke samping) */
+.cart-panel,.cart-summary{min-width:0}
+.cart-summary{grid-template-columns:minmax(0,1fr)}
+.cart-summary>.cash-box{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;font-size:13px}
+.cash-box>*,.cash-quick>*{min-width:0}
+.cash-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cash-quick .btn{min-height:44px;padding:8px 4px}
+.cart-summary>.cash-box>.cash-change{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}
+.cash-box>.btn{min-height:48px}
+.main-area{min-width:0;overflow-x:clip}
+@media(max-width:760px){.cashier-layout{grid-template-columns:minmax(0,1fr)}}
+.cart-summary>.payment-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.payment-actions .btn{min-height:48px;justify-content:center;font-size:13px}
+.cart-summary>.btn,.cash-box>.btn{min-height:48px;font-size:13px}
+.cash-quick .btn{font-size:13px}
