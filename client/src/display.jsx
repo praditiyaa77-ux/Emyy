@@ -9,15 +9,18 @@ export const showState = s => (chain = chain.then(() => post("/api/display/state
 export const setAppMode = mode => post("/api/mode", { mode }).then(() => location.reload());
 
 const CSS = `
-.cd{position:fixed;inset:0;background:#0d0f0d;color:#fff;display:flex;flex-direction:column;padding:3vmin;gap:2vmin;font-size:clamp(16px,3.4vmin,34px);z-index:100}
-.cd h1{margin:0;font-size:1.6em}.cd small{color:#c9cfc6}.cd .list{flex:1;overflow:auto;min-height:0}
-.cd .row{display:flex;gap:2vmin;align-items:center;padding:1.2vmin;border-bottom:1px solid #333}.cd .row>span{flex:1;min-width:0;overflow-wrap:anywhere}
-.cd .row img{width:9vmin;height:9vmin;object-fit:cover;border-radius:8px}.cd .hl{animation:hl 1.6s}@keyframes hl{from{background:#b98a00}}
-.cd .total{font-size:2.2em;font-weight:800;color:#7dffb0}.cd .center{margin:auto;text-align:center;overflow:auto;max-height:100%}
-.cd .qr{width:min(60vmin,90vw);background:#fff;padding:2vmin;border-radius:12px}
-.cd .net{position:absolute;top:1vmin;right:2vmin;font-size:.6em;color:#ffd24a}.cd .exit{position:absolute;bottom:1vmin;right:2vmin;background:none;border:0;color:#666;font-size:.6em}
+.cd{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;padding:4vmin;gap:2.5vmin;background:linear-gradient(160deg,#101a3a,#0a0f1f 60%);color:#fff;font-size:clamp(16px,3.4vmin,32px)}
+.cd h1{margin:0;font-size:1.5em}.cd small{color:#9fabd0}.cd .list{flex:1;overflow:auto;min-height:0}
+.cd .brand{text-align:center;padding:2vmin;border-radius:18px;background:#315bdb}.cd .brand small{color:#e3e9ff}
+.cd .row{display:flex;justify-content:space-between;gap:2vmin;align-items:center;padding:2vmin 2.5vmin;margin-bottom:1.2vmin;border-radius:14px;background:#ffffff12}
+.cd .row>span{flex:1;min-width:0;overflow-wrap:anywhere}.cd .row b{white-space:nowrap}.cd .hl{animation:hl 1.6s}@keyframes hl{from{background:#c99500}}
+.cd h3{margin:2.5vmin 0 1.5vmin;font-size:.75em;letter-spacing:.15em;text-transform:uppercase;color:#8ea2ff}
+.cd .total{font-size:2em;font-weight:800;color:#6dffb0}.cd .center{margin:auto;text-align:center;overflow:auto;max-height:100%;width:100%}
+.cd .qr{width:min(60vmin,86vw);background:#fff;padding:2.5vmin;border-radius:20px}
+.cd .acc{margin:1.5vmin auto;max-width:700px;padding:2.5vmin;border-radius:16px;background:#fff;color:#101a3a;font-weight:800;font-size:1.2em;overflow-wrap:anywhere}
+.cd .net{position:absolute;top:1vmin;right:2vmin;font-size:.6em;color:#ffd24a}.cd .exit{position:absolute;bottom:1vmin;right:2vmin;background:none;border:0;color:#667;font-size:.6em}
 .cd .paper{width:min(700px,100%);margin:auto}
-@media (orientation:landscape){.cd .pay{display:flex;gap:6vmin;align-items:center}}`;
+@media (orientation:landscape){.cd .pay{display:flex;gap:6vmin;align-items:center;justify-content:center}}`;
 
 function Sums({ s }) {
   return <div>{s.discount > 0 && <div className="row"><span>Subtotal {rp(s.subtotal)}</span>Diskon {rp(s.discount)}</div>}
@@ -63,15 +66,16 @@ export function DisplayScreen() {
     {s.received > 0 && <div className="row"><span>Tunai {rp(s.received)}</span>{s.received >= s.total ? `Kembalian ${rp(s.received - s.total)}` : ""}</div>}</>;
   else if (s.view === "pay") body = <div className="center pay">{s.qris && <img className="qr" src={s.qris} alt="QRIS"/>}<div>
     <h1>{s.method === "gopay" ? "QRIS GoPay" : "Pembayaran Manual"}</h1><div className="total">{rp(s.total)}</div>
-    {s.method === "gopay" && <><p>Scan dengan GoPay / e-wallet apa pun</p><p>{left ? `Sisa ${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}` : "Waktu habis, hubungi kasir"}</p></>}</div></div>;
+    {s.method === "manual" && <><p>Transfer ke salah satu:</p>{(s.accounts || []).map((x, i) => <div className="acc" key={i}>{x}</div>)}{!s.accounts?.length && <p>Tanyakan nomor rekening ke kasir</p>}<p><small>Tunjukkan bukti transfer ke kasir</small></p></>}{s.method === "gopay" && <><p>Scan dengan GoPay / e-wallet apa pun</p><p>{left ? `Sisa ${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}` : "Waktu habis, hubungi kasir"}</p></>}</div></div>;
   else if (s.view === "receipt") body = <div className="list"><div className="paper">
     <div style={{ textAlign: "center" }}><h1>{s.store}</h1><small>{s.address}</small><p><b>{s.copy ? "SALINAN" : "LUNAS"}</b></p></div>
     <small>{s.invoice}<br/>{s.time} · Kasir: {s.cashier}</small><Lines items={s.items}/><Sums s={s}/>
     <div className="row"><span>Metode</span>{s.method === "cash" ? "Tunai" : s.method === "gopay" ? "QRIS GoPay" : "Manual"}</div>
     {s.method === "cash" && <><div className="row"><span>Diterima</span>{rp(s.received)}</div><div className="row"><span>Kembalian</span>{rp(s.received - s.total)}</div></>}
     <p style={{ textAlign: "center" }}>{s.footer}</p></div></div>;
-  else body = <><div style={{ textAlign: "center" }}><h1>{cat?.store || "Emy Pos"}</h1><small>{[cat?.address, cat?.phone].filter(Boolean).join(" · ")}</small></div>
-    <div className="list" ref={list}>{cat?.items.map((p, i) => <div className="row" key={i}>{p.img && <img src={p.img} alt=""/>}<span>{p.name}<br/><small>{p.category}</small></span><b>{rp(p.price)}</b></div>)}</div></>;
+  else body = <><div className="brand"><h1>{cat?.store || "Emy Pos"}</h1><small>{[cat?.address, cat?.phone].filter(Boolean).join(" · ") || "Selamat datang"}</small></div>
+    <div className="list" ref={list}>{[...new Set((cat?.items || []).map(p => p.category))].map(c => <div key={c}><h3>{c}</h3>
+      {cat.items.filter(p => p.category === c).map((p, i) => <div className="row" key={i}><span>{p.name}</span><b>{rp(p.price)}</b></div>)}</div>)}</div></>;
 
   return <div className="cd"><style>{CSS}</style>
     {!feed?.connected && <div className="net">● Menyambung ulang... {feed?.error}</div>}
