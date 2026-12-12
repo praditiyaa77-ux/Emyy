@@ -1,89 +1,103 @@
-Run gradle testDebugUnitTest assembleDebug
-  gradle testDebugUnitTest assembleDebug
-  shell: /usr/bin/bash -e {0}
-  env:
-    JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-    JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-    GRADLE_ACTION_ID: gradle/actions/setup-gradle
-    GRADLE_USER_HOME: /home/runner/.gradle
-    GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
-    GRADLE_BUILD_ACTION_CACHE_RESTORED: true
-    DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
-    DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
-    GITHUB_DEPENDENCY_GRAPH_ENABLED: false
-Starting a Gradle Daemon (subsequent builds will be faster)
-> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :app:preBuild UP-TO-DATE
-> Task :app:preDebugBuild UP-TO-DATE
-> Task :app:generateDebugResValues
-> Task :app:checkDebugAarMetadata
-> Task :app:mapDebugSourceSetPaths
-> Task :app:generateDebugResources
-> Task :app:packageDebugResources
-> Task :app:mergeDebugResources
-> Task :app:createDebugCompatibleScreenManifests
-> Task :app:extractDeepLinksDebug
-> Task :app:parseDebugLocalResources
-> Task :app:processDebugMainManifest
-> Task :app:processDebugManifest
-> Task :app:preDebugUnitTestBuild UP-TO-DATE
-> Task :app:javaPreCompileDebug
-> Task :app:javaPreCompileDebugUnitTest
-> Task :app:processDebugManifestForPackage
-> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :app:mergeDebugShaders
-> Task :app:compileDebugShaders NO-SOURCE
-> Task :app:generateDebugAssets UP-TO-DATE
-> Task :app:mergeDebugAssets
-> Task :app:desugarDebugFileDependencies
-> Task :app:compressDebugAssets
-> Task :app:processDebugResources
-> Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugJniLibFolders
-> Task :app:mergeLibDexDebug
-> Task :app:mergeDebugNativeLibs NO-SOURCE
-> Task :app:stripDebugDebugSymbols NO-SOURCE
-> Task :app:validateSigningDebug
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
-> Task :app:mergeExtDexDebug
+package id.emypedia.emypos
 
-> Task :app:compileDebugKotlin
-w: file:///home/runner/work/Emyy/Emyy/android/app/src/main/java/id/emypedia/emypos/MainActivity.kt:89:16 'var statusBarColor: Int' is deprecated. Deprecated in Java.
-w: file:///home/runner/work/Emyy/Emyy/android/app/src/main/java/id/emypedia/emypos/MainActivity.kt:90:16 'var navigationBarColor: Int' is deprecated. Deprecated in Java.
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
-> Task :app:compileDebugJavaWithJavac NO-SOURCE
-> Task :app:bundleDebugClassesToCompileJar
-> Task :app:processDebugJavaRes
-> Task :app:bundleDebugClassesToRuntimeJar
-> Task :app:dexBuilderDebug
-> Task :app:mergeDebugGlobalSynthetics
-> Task :app:mergeProjectDexDebug
-> Task :app:mergeDebugJavaResource
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
-> Task :app:compileDebugUnitTestKotlin
-> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :app:processDebugUnitTestJavaRes
+data class ReceiptItem(val name: String, val qty: Long, val price: Long, val lineTotal: Long)
 
-> Task :app:testDebugUnitTest FAILED
+data class ReceiptData(
+    val storeName: String, val address: String, val phone: String, val footer: String,
+    val invoice: String, val paidAtMs: Long, val cashier: String, val items: List<ReceiptItem>,
+    val subtotal: Long, val discount: Long, val total: Long,
+    val method: String, val cashReceived: Long?, val copy: Boolean
+)
 
-ReceiptFormatterTest > strukPanjangDipecah FAILED
-    java.lang.AssertionError at ReceiptFormatterTest.kt:38
+/** Fungsi murni (tanpa API Android): data transaksi -> pesan HTML Telegram. */
+object ReceiptFormatter {
+    const val WIDTH = 30
+    private const val MAX_BODY = 3500
 
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797043603225.json
-10 tests completed, 1 failed
+    fun money(n: Long): String {
+        val s = Math.abs(n).toString().reversed().chunked(3).joinToString(".").reversed()
+        return if (n < 0) "-$s" else s
+    }
 
-FAILURE: Build failed with an exception.
-39 actionable tasks: 39 executed
+    /** Emoji (surrogate pair) dan karakter kontrol dibuang supaya kolom tetap sejajar. */
+    private fun clean(s: String) =
+        s.filter { !it.isSurrogate() && (!it.isISOControl() || it == '\n') }.trim()
 
-* What went wrong:
-Execution failed for task ':app:testDebugUnitTest'.
-> There were failing tests. See the report at: file:///home/runner/work/Emyy/Emyy/android/app/build/reports/tests/testDebugUnitTest/index.html
+    /** Bungkus per kata; kata yang lebih panjang dari lebar dipotong. */
+    fun wrap(text: String, width: Int = WIDTH): List<String> {
+        val out = ArrayList<String>()
+        for (para in clean(text).split('\n')) {
+            var line = ""
+            for (word in para.split(' ').filter { it.isNotEmpty() }) {
+                for (part in word.chunked(width)) {
+                    if (line.isEmpty()) line = part
+                    else if (line.length + 1 + part.length <= width) line += " $part"
+                    else { out.add(line); line = part }
+                }
+            }
+            if (line.isNotEmpty()) out.add(line)
+        }
+        return out
+    }
 
-* Try:
-> Run with --scan to get full insights.
+    private fun center(s: String) = wrap(s).map { " ".repeat((WIDTH - it.length) / 2) + it }
 
-BUILD FAILED in 52s
-Error: Process completed with exit code
+    private fun pair(left: String, right: String): List<String> =
+        if (left.length + right.length < WIDTH) listOf(left + " ".repeat(WIDTH - left.length - right.length) + right)
+        else listOf(left, right.padStart(WIDTH))
+
+    private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    fun lines(d: ReceiptData): List<String> {
+        val time = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("Asia/Jakarta") }.format(Date(d.paidAtMs))
+        val sep = "-".repeat(WIDTH)
+        val out = ArrayList<String>()
+        out += center(d.storeName)
+        out += center(d.address)
+        out += center(d.phone)
+        out += sep
+        out += wrap(d.invoice)
+        out += "$time WIB"
+        out += wrap("Kasir: ${d.cashier}")
+        out += sep
+        for (i in d.items) {
+            out += wrap(i.name)
+            out += pair("  ${i.qty} x ${money(i.price)}", money(i.lineTotal))
+        }
+        out += sep
+        out += pair("Subtotal", money(d.subtotal))
+        out += pair("Diskon", money(d.discount))
+        out += pair("TOTAL", "Rp" + money(d.total))
+        out += pair("Metode", when (d.method) { "cash" -> "Tunai"; "gopay" -> "QRIS GoPay"; else -> "Manual" })
+        if (d.method == "cash") {
+            val received = d.cashReceived ?: d.total
+            out += pair("Diterima", money(received))
+            out += pair("Kembalian", money(received - d.total))
+        }
+        out += sep
+        out += center(if (d.copy) "*** SALINAN ***" else "*** LUNAS ***")
+        out += center(d.footer)
+        return out
+    }
+
+    /** Satu pesan atau lebih (batas Telegram 4096 karakter). */
+    fun format(d: ReceiptData): List<String> {
+        val chunks = ArrayList<String>()
+        val buf = StringBuilder()
+        for (line in lines(d).map(::esc)) {
+            if (buf.isNotEmpty() && buf.length + line.length + 1 > MAX_BODY) {
+                chunks.add(buf.toString()); buf.setLength(0)
+            }
+            if (buf.isNotEmpty()) buf.append('\n')
+            buf.append(line)
+        }
+        if (buf.isNotEmpty()) chunks.add(buf.toString())
+        return chunks.map { "<pre>$it</pre>" }
+    }
+}
