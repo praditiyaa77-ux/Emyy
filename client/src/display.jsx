@@ -11,7 +11,7 @@ export const setAppMode = mode => post("/api/mode", { mode }).then(() => locatio
 const CSS = `
 .cd{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;padding:4vmin;gap:2.5vmin;background:linear-gradient(160deg,#101a3a,#0a0f1f 60%);color:#fff;font-size:clamp(16px,3.4vmin,32px)}
 .cd h1{margin:0;font-size:1.5em}.cd small{color:#9fabd0}.cd .list{flex:1;overflow:auto;min-height:0}
-.cd .brand{text-align:center;padding:2vmin;border-radius:18px;background:#315bdb}.cd .brand small{color:#e3e9ff}
+.cd .cd-head{text-align:center;padding:2vmin;border-radius:18px;background:#315bdb}.cd .cd-head small{color:#e3e9ff}
 .cd .row{display:flex;justify-content:space-between;gap:2vmin;align-items:center;padding:2vmin 2.5vmin;margin-bottom:1.2vmin;border-radius:14px;background:#ffffff12}
 .cd .row>span{flex:1;min-width:0;overflow-wrap:anywhere}.cd .row b{white-space:nowrap}.cd .hl{animation:hl 1.6s}@keyframes hl{from{background:#c99500}}
 .cd h3{margin:2.5vmin 0 1.5vmin;font-size:.75em;letter-spacing:.15em;text-transform:uppercase;color:#8ea2ff}
@@ -73,7 +73,7 @@ export function DisplayScreen() {
     <div className="row"><span>Metode</span>{s.method === "cash" ? "Tunai" : s.method === "gopay" ? "QRIS GoPay" : "Manual"}</div>
     {s.method === "cash" && <><div className="row"><span>Diterima</span>{rp(s.received)}</div><div className="row"><span>Kembalian</span>{rp(s.received - s.total)}</div></>}
     <p style={{ textAlign: "center" }}>{s.footer}</p></div></div>;
-  else body = <><div className="brand"><h1>{cat?.store || "Emy Pos"}</h1><small>{[cat?.address, cat?.phone].filter(Boolean).join(" · ") || "Selamat datang"}</small></div>
+  else body = <><div className="cd-head"><h1>{cat?.store || "Emy Pos"}</h1><small>{[cat?.address, cat?.phone].filter(Boolean).join(" · ") || "Selamat datang"}</small></div>
     <div className="list" ref={list}>{[...new Set((cat?.items || []).map(p => p.category))].map(c => <div key={c}><h3>{c}</h3>
       {cat.items.filter(p => p.category === c).map((p, i) => <div className="row" key={i}><span>{p.name}</span><b>{rp(p.price)}</b></div>)}</div>)}</div></>;
 
