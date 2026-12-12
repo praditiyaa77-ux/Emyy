@@ -160,9 +160,13 @@ class Api(private val ctx: Context, private val host: Host) {
 
                 // ---- struk ----
                 method == "GET" && path == "/api/receipt/notice" -> ok(j("message" to ReceiptSender.failure.getAndSet(null)))
+                method == "POST" && path == "/api/settings/cashier" -> {
+                    db.setSetting("cashier_active", json.optString("name").trim().take(60).ifEmpty { null })
+                    ok(storeSettings())
+                }
                 method == "GET" && path == "/api/settings/store" -> ok(storeSettings())
                 method == "POST" && path == "/api/settings/store" -> {
-                    for ((key, max) in listOf("store_name" to 60, "store_address" to 200, "store_phone" to 40, "store_footer" to 200))
+                    for ((key, max) in listOf("store_name" to 60, "store_address" to 200, "store_phone" to 40, "store_footer" to 200, "pay_accounts" to 600, "cashiers" to 300))
                         db.setSetting(key, json.optString(key).trim().take(max).ifEmpty { null })
                     db.setSetting("receipt_auto", if (json.optBoolean("receipt_auto", true)) "1" else "0")
                     ok(storeSettings())
@@ -348,7 +352,7 @@ class Api(private val ctx: Context, private val host: Host) {
                 put("invoice", invoice); put("subtotal", subtotal); put("discount", discount); put("total", total)
                 put("payment_method", method); put("payment_status", status); put("note", b.optString("note").trim().ifEmpty { null }?.take(250))
                 put("cash_received", received)
-                put("cashier", user); put("created_at", nowIso); if (status == "paid") put("paid_at", nowIso)
+                put("cashier", db.getSetting("cashier_active") ?: user); put("created_at", nowIso); if (status == "paid") put("paid_at", nowIso)
             })
             for ((p, qty, price) in lines) {
                 w.insertOrThrow("transaction_items", null, ContentValues().apply {
@@ -413,7 +417,7 @@ class Api(private val ctx: Context, private val host: Host) {
 
     private fun storeSettings(): JSONObject {
         val o = j("receipt_auto" to (db.getSetting("receipt_auto") != "0"))
-        listOf("store_name", "store_address", "store_phone", "store_footer").forEach { o.put(it, db.getSetting(it).orEmpty()) }
+        listOf("store_name", "store_address", "store_phone", "store_footer", "pay_accounts", "cashiers", "cashier_active").forEach { o.put(it, db.getSetting(it).orEmpty()) }
         return o
     }
 
