@@ -30,6 +30,19 @@ export async function sendReceipt(id, notify) {
 }
 
 /* ───────────── Pembayaran ───────────── */
+export function ShiftPicker({ notify }) {
+  const [f, setF] = useState(null);
+  useEffect(() => { api("/api/settings/store").then(setF).catch(() => {}); }, []);
+  if (!f) return null;
+  const names = (f.cashiers || "").split("\n").map(x => x.trim()).filter(Boolean);
+  const pick = name => api("/api/settings/cashier", { method: "POST", body: JSON.stringify({ name }) }).then(setF).catch(e => notify(e.message));
+  return <label className="set-field">Kasir shift
+    <select value={f.cashier_active} onChange={e => pick(e.target.value)}>
+      <option value="">{names.length ? "Pilih kasir…" : "Isi nama kasir di Pengaturan"}</option>
+      {names.map(n => <option key={n}>{n}</option>)}
+    </select></label>;
+}
+
 function PaymentModal({ modal, close, refresh, notify, onGo }) {
   const d = modal.data, type = modal.type;
   const [paid, setPaid] = useState(type === "success");
@@ -42,6 +55,8 @@ function PaymentModal({ modal, close, refresh, notify, onGo }) {
   const [left, setLeft] = useState(() => type === "gopay" ? Math.max(0, d.expiresAt - Date.now()) : 0);
   const active = !paid && !cancelled;
 
+  const [accounts, setAccounts] = useState(null);
+  useEffect(() => { api("/api/settings/store").then(r => setAccounts((r.pay_accounts || "").split("\n").map(x => x.trim()).filter(Boolean))).catch(() => setAccounts([])); }, []);
   useEffect(() => { if (type === "gopay") api("/api/settings/integrations").then(s => setListener(!!s.gopayListener)).catch(() => {}); }, []);
   useEffect(() => {
     if (type !== "gopay" || !active) return;
@@ -57,8 +72,8 @@ function PaymentModal({ modal, close, refresh, notify, onGo }) {
   }, [active]);
 
   useEffect(() => {
-    if (isNative && type !== "success" && active) showState({ view: "pay", txId: d.id, method: type, total: d.total, qris: d.qris || "", ...(type === "gopay" ? { expiresAt: d.expiresAt } : {}) });
-  }, []);
+    if (isNative && type !== "success" && active) showState({ view: "pay", accounts: accounts || [], txId: d.id, method: type, total: d.total, qris: d.qris || "", ...(type === "gopay" ? { expiresAt: d.expiresAt } : {}) });
+  }, [accounts]);
   const dismiss = () => { if (isNative && type !== "success" && active) showState({ view: "idle" }); close(); };
 
   async function confirmPaid() {
@@ -126,6 +141,7 @@ function PaymentModal({ modal, close, refresh, notify, onGo }) {
     <h2>Terima pembayaran, lalu konfirmasi.</h2>
     <strong className="pay-total">{money(d.total)}</strong>
     <small className="muted">Invoice {d.invoice}</small>
+    {accounts?.map((x, n) => <p className="payment-state" key={n}>{x}</p>)}
     <ol className="steps">
       <li><b>1</b><span>Minta pelanggan membayar <u>tepat {money(d.total)}</u> (transfer bank, e-wallet lain, atau cara lain yang kamu terima).</span></li>
       <li><b>2</b><span>Cek sendiri di aplikasi bank / e-wallet kamu bahwa uangnya benar-benar sudah masuk.</span></li>
@@ -257,6 +273,8 @@ function StoreSettings({ notify }) {
   return <div className="panel security-panel"><h3>Info Toko &amp; Struk</h3>
     {field("store_name", "Nama toko")}{field("store_address", "Alamat")}{field("store_phone", "Telepon")}
     {field("store_footer", "Teks footer struk", "Terima kasih sudah berbelanja.")}
+    <label className="set-field">Rekening / e-wallet (satu per baris)<textarea rows={4} value={f.pay_accounts} placeholder={"DANA - 0812xxxx - a.n. Nama\nBCA - 123xxxx - a.n. Nama"} onChange={e => setF({ ...f, pay_accounts: e.target.value })}/></label>
+    <label className="set-field">Daftar kasir shift (satu nama per baris)<textarea rows={3} value={f.cashiers} placeholder={"Rina\nBudi"} onChange={e => setF({ ...f, cashiers: e.target.value })}/></label>
     <p className="tiny-note">Struk dikirim ke Chat ID admin di bagian Telegram Bot.</p>
     <label><input type="checkbox" checked={f.receipt_auto} onChange={e => setF({ ...f, receipt_auto: e.target.checked })}/> Kirim struk otomatis ke Telegram setelah lunas</label>
     <div className="qris-actions"><button className="btn primary small" onClick={save}>Simpan</button></div>
